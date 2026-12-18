@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scrapbook Ulang Tahun</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #e8decb radial-gradient(#d3c4a9 1px, transparent 1px);
+      background-size: 20px 20px; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif; overflow: hidden;
+    }
+    .torn-top {
+      position: fixed; top: 0; left: 0; width: 100%; height: 105px;
+      background: linear-gradient(180deg, #b99e7e, #cbb396);
+      clip-path: polygon(0 0, 100% 0, 100% 65%, 90% 75%, 80% 60%, 70% 75%, 60% 60%, 50% 75%, 40% 60%, 30% 75%, 20% 60%, 10% 75%, 0 65%);
+      z-index: 1;
+    }
+    .butterfly { position: fixed; top: 20px; left: 16px; font-size: 3.3rem; transform: rotate(-18deg); z-index: 5; }
+    .music-btn {
+      position: fixed; top: 22px; right: 18px; z-index: 30;
+      background: #7c564b; color: #fff8f0; border: 2px solid #faf6ee;
+      padding: 8px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .book-wrapper { position: relative; z-index: 10; width: 92vw; max-width: 680px; height: 380px; margin-top: 18px; }
+    .book {
+      width: 100%; height: 100%; position: relative; border-radius: 16px;
+      background: #d7c7b2; box-shadow: 0 22px 38px rgba(58,42,29,0.3);
+    }
+    .spread {
+      position: absolute; inset: 0; display: none; width: 100%; height: 100%;
+      border-radius: 16px; overflow: hidden;
+    }
+    .spread.active { display: flex; }
+
+    /* SLIDE 1: PIN LOCK */
+    .pin-screen {
+      background: linear-gradient(135deg, #9b7c60, #785940);
+      flex-direction: column; align-items: center; justify-content: center;
+      border-left: 14px solid #5e432e; text-align: center; padding: 20px;
+    }
+    .pin-card {
+      background: #faf6ee; padding: 24px 28px; border-radius: 8px;
+      border: 2px dashed #b99e7e; box-shadow: 0 10px 25px rgba(0,0,0,0.25); width: 90%; max-width: 320px;
+    }
+    .pin-card h2 { font-family: 'Caveat', cursive; font-size: 2rem; color: #4f3727; }
+    .pin-card p { font-family: 'Special Elite', monospace; font-size: 0.78rem; color: #6e5544; margin: 6px 0 14px; }
+    .pin-input {
+      width: 150px; padding: 9px; font-size: 1.2rem; text-align: center; letter-spacing: 6px;
+      border: 2px solid #b99e7e; border-radius: 8px; background: #fff; color: #4f3727; font-weight: bold; outline: none;
+      user-select: text;
+    }
+    .pin-btn {
+      display: block; width: 100%; margin-top: 12px; background: #7c564b; color: #fff;
+      padding: 10px; border: none; border-radius: 20px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .pin-err { font-size: 0.72rem; color: #b0413e; margin-top: 8px; min-height: 15px; }
+
+    /* HALAMAN KIRI & KANAN */
+    .page-left, .page-right {
+      width: 50%; height: 100%; position: relative; padding: 16px 14px;
+      background: #efe6d5; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .page-left { box-shadow: inset -18px 0 24px -12px rgba(45,30,15,0.35); border-right: 1px solid rgba(90,70,50,0.22); }
+    .page-right { box-shadow: inset 18px 0 24px -12px rgba(45,30,15,0.35); }
+    .note-paper {
+      background: #faf6ee; width: 92%; padding: 18px 14px; border: 1px dashed #d5c7b2;
+      transform: rotate(-1.2deg); box-shadow: 2px 5px 12px rgba(0,0,0,0.18);
+      font-family: 'Special Elite', monospace; font-size: 0.78rem; line-height: 1.56; color: #2f251e;
+    }
+    .polaroid {
+      background: #ffffff; padding: 10px 10px 24px; width: 86%;
+      transform: rotate(2.4deg); box-shadow: 3px 6px 15px rgba(0,0,0,0.24); text-align: center;
+    }
+    .polaroid img { width: 100%; height: 185px; object-fit: cover; display: block; background: #e5dccb; pointer-events: none; }
+    .polaroid span { font-family: 'Caveat', cursive; font-size: 1.15rem; color: #4a3b31; display: block; margin-top: 6px; }
+
+    /* SLIDE 3: UCAPAN & LAGU FAVORIT */
+    .favorite-box {
+      background: #faf6ee; width: 94%; padding: 13px; border-radius: 6px;
+      border: 1px dashed #b99e7e; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 2px 5px 12px rgba(0,0,0,0.16); user-select: text;
+    }
+    .favorite-box h3 { font-family: 'Caveat', cursive; font-size: 1.4rem; color: #5c4332; text-align: center; }
+    .favorite-box p { font-family: 'Special Elite', monospace; font-size: 0.7rem; color: #5c4332; text-align: center; line-height: 1.4; }
+    .favorite-box textarea, .favorite-box input {
+      width: 100%; padding: 8px; border: 1px solid #cbbba4; border-radius: 4px;
+      background: #fffdf8; color: #3a2d24; font-family: 'Special Elite', monospace; font-size: 0.7rem;
+      user-select: text;
+    }
+    .favorite-box textarea { height: 65px; resize: none; }
+    .favorite-send { background: #7c564b; color: #fff; border: none; padding: 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .favorite-status { font-size: 0.65rem; text-align: center; color: #4f772d; min-height: 14px; line-height: 1.35; }
+
+    /* SLIDE 4: QUIZ */
+    .quiz-box {
+      background: #faf6ee; width: 92%; padding: 16px; border-radius: 6px;
+      border: 1px dashed #b99e7e; text-align: center; box-shadow: 2px 5px 12px rgba(0,0,0,0.16);
+    }
+    .quiz-box h3 { font-family: 'Caveat', cursive; font-size: 1.45rem; color: #5c4332; margin-bottom: 6px; }
+    .quiz-box p { font-family: 'Special Elite', monospace; font-size: 0.76rem; color: #3a2d24; margin-bottom: 12px; }
+    .quiz-opt {
+      display: block; width: 100%; padding: 9px; margin-bottom: 8px; background: #efe6d5;
+      border: 1.5px solid #9b7c60; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: #4f3727; cursor: pointer;
+    }
+    .quiz-opt.selected { background: #7c564b; color: #fff; border-color: #5e3f36; }
+    .quiz-res { font-size: 0.72rem; color: #4f772d; min-height: 16px; margin-top: 4px; font-weight: 600; }
+
+    /* SLIDE 4: PESAN & FOTO */
+    .reply-box {
+      background: #faf6ee; width: 94%; padding: 11px; border-radius: 6px;
+      border: 1px dashed #b99e7e; display: flex; flex-direction: column; gap: 6px; user-select: text;
+    }
+    .reply-box h3 { font-family: 'Caveat', cursive; font-size: 1.28rem; color: #5c4332; text-align: center; }
+    .reply-box textarea {
+      width: 100%; height: 68px; padding: 6px; border: 1px solid #cbbba4;
+      border-radius: 4px; font-family: 'Special Elite', monospace; font-size: 0.72rem; resize: none;
+    }
+    .photo-label {
+      display: block; background: #efe6d5; border: 1px dashed #7c564b; padding: 6px;
+      border-radius: 5px; font-size: 0.7rem; text-align: center; color: #5c4332; cursor: pointer; font-weight: 600;
+    }
+    .send-btn { background: #7c564b; color: #fff; border: none; padding: 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .status { font-size: 0.68rem; text-align: center; color: #4f772d; min-height: 14px; }
+
+    /* SLIDE 5: THANK YOU */
+    .thanks-card {
+      background: #faf6ee; width: 92%; padding: 20px 14px; border-radius: 6px;
+      border: 2px dashed #b99e7e; text-align: center; box-shadow: 2px 5px 12px rgba(0,0,0,0.18);
+    }
+    .thanks-card h2 { font-family: 'Caveat', cursive; font-size: 2.2rem; color: #5c4332; margin-bottom: 6px; }
+    .thanks-card p { font-family: 'Special Elite', monospace; font-size: 0.75rem; line-height: 1.5; color: #3a2d24; }
+
+    .controls { margin-top: 22px; display: none; gap: 22px; z-index: 20; }
+    .controls.show { display: flex; }
+    .nav-btn { width: 48px; height: 48px; border-radius: 50%; border: none; background: #7c564b; color: #fff; font-size: 1.3rem; cursor: pointer; }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .indicator { margin-top: 10px; font-size: 0.8rem; color: #7a6655; z-index: 20; }
+    @media (max-width: 500px) { .book-wrapper { height: 335px; } .note-paper { font-size: 0.67rem; } .polaroid img { height: 145px; } }
+  </style>
+</head>
+<body>
+  <div class="torn-top"></div>
+  <div class="butterfly">🦋</div>
+  <button type="button" class="music-btn" id="musicBtn" onclick="toggleMusic()">🎵 Musik: Mati</button>
+
+  <div class="book-wrapper" id="bookArea">
+    <div class="book">
+
+      <!-- SLIDE 1: PIN -->
+      <div class="spread pin-screen active">
+        <div class="pin-card">
+          <h2>Special Scrapbook 🔐</h2>
+          <p>Masukkan PIN (Default: 1234) untuk membuka & memutar musik</p>
+          <input type="password" id="pinField" class="pin-input" maxlength="6" placeholder="••••" />
+          <button type="button" class="pin-btn" onclick="cekPin()">Buka & Putar Musik 🎵</button>
+          <div class="pin-err" id="pinErr"></div>
+        </div>
+      </div>
+
+      <!-- SLIDE 2: UCAPAN & FOTO -->
+      <div class="spread">
+        <div class="page-left"><div class="note-paper">Selamat Ulang Tahun, Sayangku. Semoga aku berhasil jadi orang pertama yang ucapin itu, yang terpenting aku masih nemuin ulang tahun kali ini sama kamu.</div></div>
+        <div class="page-right"><div class="polaroid"><img src="https://unsplash.com" alt="Foto 1"><span>Our Special Day ✨</span></div></div>
+      </div>
+
+      <!-- SLIDE 3: UCAPAN & LAGU FAVORIT -->
+      <div class="spread">
+        <div class="page-left"><div class="note-paper">Sebelum lanjut, aku mau tahu sedikit tentang isi hati dan hal-hal yang kamu suka. Tulis ucapanmu untukku dan lagu yang paling kamu suka, ya. Siapa tahu lagu itu punya cerita tersendiri buat kamu. 🎶🤎</div></div>
+        <div class="page-right">
+          <div class="favorite-box">
+            <h3>A Little Note for Me 💌</h3>
+            <p>Ada pesan apa yang ingin kamu sampaikan?</p>
+            <textarea id="wishInput" placeholder="Tulis ucapan atau pesanmu di sini..."></textarea>
+            <p>What's your favorite song? 🎧</p>
+            <input id="songInput" type="text" placeholder="Judul lagu - Penyanyi" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4: UCAPAN & QUIZ -->
+      <div class="spread">
+        <div class="page-left"><div class="note-paper">Setiap waktu yang kita habiskan bareng selalu jadi momen favoritku. Coba pilih, kegiatan mana yang paling favorit buat kita berdua? 🤎</div></div>
+        <div class="page-right">
+          <div class="quiz-box">
+            <h3>Mini Quiz Kita 🎯</h3>
+            <p>Apa kegiatan favorit bersama kita?</p>
+            <button type="button" class="quiz-opt" onclick="pilihQuiz(this, 'Jalan-jalan')">🚗 Jalan-jalan</button>
+            <button type="button" class="quiz-opt" onclick="pilihQuiz(this, 'Nongkrong')">☕ Nongkrong</button>
+            <div class="quiz-res" id="quizRes"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4: PESAN & KIRIM FOTO -->
+      <div class="spread">
+        <div class="page-left"><div class="note-paper">Terima kasih sudah selalu hadir dan bikin hari-hariku jauh lebih berwarna. Sekarang tulis pesan & kirim satu foto favoritmu untukku ya! 🤍</div></div>
+        <div class="page-right">
+          <div class="reply-box">
+            <h3>Pesan & Foto Untukku 💌</h3>
+            <textarea id="msgInput" placeholder="Tulis pesan balasanmu di sini..."></textarea>
+            <label class="photo-label" id="photoLabel">
+              📷 Pilih Foto untuk Dikirim
+              <input type="file" id="readerPhoto" accept="image/*" style="display:none" onchange="pilihFotoPembaca(this)" />
+            </label>
+            <button type="button" class="send-btn" onclick="kirimBalasan()">Kirim Pesan & Foto ✨</button>
+            <div class="status" id="statusText"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 5: THANK YOU -->
+      <div class="spread">
+        <div class="page-left"><div class="polaroid"><img id="previewSentImg" src="https://unsplash.com" alt="Foto Penutup"><span>Forever & Always 🤎</span></div></div>
+        <div class="page-right">
+          <div class="thanks-card">
+            <h2>Thank You! 🤍</h2>
+            <p>Terima kasih sudah membaca sampai akhir. Semoga di usia yang baru ini kamu selalu sehat, bahagia, dan semua impianmu tercapai. Happy Birthday! 🎂✨</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="controls" id="controlsBox">
+    <button type="button" class="nav-btn" id="prevBtn" onclick="geser(-1)">&#8592;</button>
+    <button type="button" class="nav-btn" id="nextBtn" onclick="geser(1)">&#8594;</button>
+  </div>
+  <div class="indicator" id="indicator">Slide 1 dari 5 • Masukkan PIN untuk membuka</div>
+
+  <script>
+    var PIN_RAHASIA = "1234";
+    // Isi dengan nomor WhatsApp pembuat, gunakan format internasional tanpa + atau spasi. Contoh: 6281234567890
+    var NOMOR_WA = "6287709852282";
+    var current = 0, isUnlocked = false, startX = 0, dragging = false;
+    var pilihanQuiz = "", namaFileFoto = "";
+    var audioCtx = null, isPlaying = false, melodyTimer = null, noteIdx = 0;
+    var notes = [261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 349.23, 440.00, 523.25, 493.88, 440.00, 392.00, 293.66, 349.23, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63, 392.00, 523.25, 493.88, 523.25];
+
+    function playNote(freq) {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 1.4);
+    }
+
+    function startMusic() {
+      if (isPlaying) return;
+      isPlaying = true;
+      document.getElementById('musicBtn').textContent = '⏸️ Musik: Nyala';
+      playNote(notes[noteIdx++ % notes.length]);
+      melodyTimer = setInterval(function() { playNote(notes[noteIdx++ % notes.length]); }, 650);
+    }
+
+    function toggleMusic() {
+      if (!isPlaying) { startMusic(); }
+      else { isPlaying = false; clearInterval(melodyTimer); document.getElementById('musicBtn').textContent = '🎵 Musik: Mati'; }
+    }
+
+    function updateUI() {
+      var slides = document.querySelectorAll('.spread');
+      for (var i = 0; i < slides.length; i++) slides[i].classList.toggle('active', i === current);
+      if (!isUnlocked) {
+        document.getElementById('controlsBox').classList.remove('show');
+        document.getElementById('indicator').textContent = 'Slide 1 dari ' + slides.length + ' • Masukkan PIN untuk membuka';
+      } else {
+        document.getElementById('controlsBox').classList.add('show');
+        document.getElementById('prevBtn').disabled = (current <= 1);
+        document.getElementById('nextBtn').disabled = (current >= slides.length - 1);
+        document.getElementById('indicator').textContent = 'Slide ' + (current + 1) + ' dari ' + slides.length + ' (Geser atau klik panah)';
+      }
+    }
+
+    function cekPin() {
+      var val = document.getElementById('pinField').value.trim();
+      if (val === PIN_RAHASIA) {
+        isUnlocked = true;
+        current = 1;
+        startMusic();
+        updateUI();
+      } else {
+        document.getElementById('pinErr').textContent = 'PIN salah! Ketik ' + PIN_RAHASIA + ' untuk masuk';
+      }
+    }
+
+    document.getElementById('pinField').addEventListener('keypress', function(e) { if (e.key === 'Enter') cekPin(); });
+
+    function geser(step) {
+      if (!isUnlocked) return;
+      var total = document.querySelectorAll('.spread').length;
+      if (current + step >= 1 && current + step < total) { current += step; updateUI(); }
+    }
+
+    function pilihQuiz(btn, jawaban) {
+      var opts = document.querySelectorAll('.quiz-opt');
+      for (var i = 0; i < opts.length; i++) opts[i].classList.remove('selected');
+      btn.classList.add('selected');
+      pilihanQuiz = jawaban;
+      document.getElementById('quizRes').textContent = 'Yeay! Pilihanmu: ' + jawaban + ' 💕';
+    }
+
+    function pilihFotoPembaca(input) {
+      var file = input.files[0];
+      if (!file) return;
+      namaFileFoto = file.name;
+      document.getElementById('photoLabel').childNodes[0].nodeValue = '✅ Foto: ' + file.name.slice(0, 16);
+      document.getElementById('previewSentImg').src = URL.createObjectURL(file);
+    }
+
+    function kirimBalasan() {
+      var msg = document.getElementById('msgInput').value.trim();
+      var ucapan = document.getElementById('wishInput').value.trim();
+      var lagu = document.getElementById('songInput').value.trim();
+      var foto = document.getElementById('readerPhoto').files[0];
+      var status = document.getElementById('statusText');
+      if (!msg && !ucapan && !lagu && !foto && !pilihanQuiz) {
+        status.style.color = '#b0413e';
+        status.textContent = 'Isi pesan, ucapan, pilih lagu, atau foto terlebih dahulu!';
+        return;
+      }
+      var hasil = "Balasan Scrapbook 🤎";
+      if (msg) hasil += "\n\nPesan: " + msg;
+      if (ucapan) hasil += "\nUcapan: " + ucapan;
+      if (lagu) hasil += "\nLagu favorit: " + lagu;
+      if (pilihanQuiz) hasil += "\nKegiatan favorit: " + pilihanQuiz;
+      if (foto) hasil += "\nFoto yang akan dilampirkan: " + foto.name;
+
+      if (NOMOR_WA && NOMOR_WA !== 'ISI_NOMOR_WHATSAPP_PEMBUAT') {
+        window.open('https://wa.me/' + NOMOR_WA.replace(/\D/g, '') + '?text=' + encodeURIComponent(hasil), '_blank');
+        status.style.color = '#4f772d';
+        status.textContent = foto
+          ? 'Chat WhatsApp pembuat sudah dibuka. Tekan Kirim, lalu lampirkan foto yang dipilih secara manual di WhatsApp.'
+          : 'Chat WhatsApp pembuat sudah dibuka. Tekan Kirim agar jawaban sampai!';
+      } else {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(hasil);
+        status.style.color = '#b0413e';
+        status.textContent = 'Jawaban disalin, tetapi belum terkirim. Isi nomor WhatsApp pembuat di kode terlebih dahulu.';
+      }
+    }
+
+    var bookArea = document.getElementById('bookArea');
+    bookArea.addEventListener('touchstart', function(e) { if (isUnlocked && !e.target.closest('input, textarea, button, label')) startX = e.changedTouches[0].clientX; }, { passive: true });
+    bookArea.addEventListener('touchend', function(e) { if (isUnlocked && !e.target.closest('input, textarea, button, label')) { var d = startX - e.changedTouches[0].clientX; if (Math.abs(d) > 40) geser(d > 0 ? 1 : -1); } }, { passive: true });
+    bookArea.addEventListener('mousedown', function(e) { if (isUnlocked && !e.target.closest('input, textarea, button, label')) { dragging = true; startX = e.clientX; } });
+    window.addEventListener('mouseup', function(e) { if (dragging) { dragging = false; var d = startX - e.clientX; if (Math.abs(d) > 40) geser(d > 0 ? 1 : -1); } });
+
+    updateUI();
+  </script>
+</body>
+</html>
